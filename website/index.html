@@ -11,7 +11,6 @@
       (() => {
         let saved = null;
         try { saved = localStorage.getItem('theme'); } catch { /* storage blocked */ }
-        document.documentElement.classList.add('js');
         document.documentElement.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       })();
     </script>
@@ -55,6 +54,12 @@
       </nav>
     </header>
 
+    <!-- Follows along once the header has scrolled away -->
+    <div class="pill" id="pill">
+      <a href="#top" aria-label="Back to the top"><img src="favicon.svg" width="30" height="30" alt="" />alt.cld</a>
+      <a class="button small" href="https://github.com/siedner/alt-cld">Get it on GitHub</a>
+    </div>
+
     <main id="main">
       <section class="hero" id="top">
         <div class="hero-copy">
@@ -89,6 +94,32 @@
             <span class="pen" id="hint" aria-live="polite">or drag them about, nobody's looking</span>
           </div>
         </div>
+      </section>
+
+      <section class="show" id="show">
+        <div class="show-head">
+          <h2>Go on, have a look around</h2>
+          <div class="tabs" role="tablist" aria-label="Screens">
+            <button type="button" role="tab" id="tab-library" aria-controls="screen" aria-selected="true" data-caption="Folders on the left, files in the middle, details on the right. Nothing hides three menus deep.">Library</button>
+            <button type="button" role="tab" id="tab-table" aria-controls="screen" aria-selected="false" tabindex="-1" data-caption="Or as a list, for when you came to sort, compare and act on forty things at once.">Table</button>
+            <button type="button" role="tab" id="tab-studio" aria-controls="screen" aria-selected="false" tabindex="-1" data-caption="Stack edits, drag them into order, save a copy. The transformation string writes itself.">Studio</button>
+            <button type="button" role="tab" id="tab-bulk" aria-controls="screen" aria-selected="false" tabindex="-1" data-caption="Every image before and after, while the originals are still exactly where you left them.">Bulk transform</button>
+            <button type="button" role="tab" id="tab-generate" aria-controls="screen" aria-selected="false" tabindex="-1" data-caption="Describe a picture, and it lands in the right folder with its price on it.">Generate</button>
+          </div>
+        </div>
+        <div class="screen" id="screen" role="tabpanel" aria-labelledby="tab-library">
+          <img class="light-only on" data-screen="library" src="img/show-library.webp" width="1920" height="1200" loading="lazy" alt="The library: a folder tree, a grid of coastal photos, and the details of the selected one" />
+          <img class="dark-only on" data-screen="library" src="img/show-library-dark.webp" width="1920" height="1200" loading="lazy" alt="The library: a folder tree, a grid of coastal photos, and the details of the selected one" />
+          <img class="light-only" data-screen="table" src="img/show-table.webp" width="1920" height="1200" loading="lazy" alt="The table view with three files selected and a bar of bulk actions" />
+          <img class="dark-only" data-screen="table" src="img/show-table-dark.webp" width="1920" height="1200" loading="lazy" alt="The table view with three files selected and a bar of bulk actions" />
+          <img class="light-only" data-screen="studio" src="img/show-studio.webp" width="1920" height="1200" loading="lazy" alt="Studio, cropping a photo of an old camera" />
+          <img class="dark-only" data-screen="studio" src="img/show-studio-dark.webp" width="1920" height="1200" loading="lazy" alt="Studio, cropping a photo of an old camera" />
+          <img class="light-only" data-screen="bulk" src="img/show-bulk.webp" width="1920" height="1200" loading="lazy" alt="Eight product photos, each shown before and after a grayscale edit" />
+          <img class="dark-only" data-screen="bulk" src="img/show-bulk-dark.webp" width="1920" height="1200" loading="lazy" alt="Eight product photos, each shown before and after a grayscale edit" />
+          <img class="light-only" data-screen="generate" src="img/show-generate.webp" width="1920" height="1200" loading="lazy" alt="The image generator with a paper boat on turquoise water" />
+          <img class="dark-only" data-screen="generate" src="img/show-generate-dark.webp" width="1920" height="1200" loading="lazy" alt="The image generator with a paper boat on turquoise water" />
+        </div>
+        <p class="show-caption" id="show-caption" aria-live="polite">Folders on the left, files in the middle, details on the right. Nothing hides three menus deep.</p>
       </section>
 
       <section class="accounts">
@@ -126,24 +157,46 @@
         </div>
       </section>
 
-      <section class="studio">
-        <div class="studio-copy">
-          <h2>See the edit before you make it</h2>
-          <p>
-            Crop, cut out, fill, recolour, convert. Studio shows the result and the exact transformation behind
-            it, for one image or a few hundred. Originals stay put until you say otherwise.
-          </p>
-          <div class="edits" role="group" aria-label="Try an edit on the cow">
-            <button type="button" data-img="original" data-chain="" aria-pressed="true">Original</button>
-            <button type="button" data-img="square" data-chain="c_fill,g_auto,w_900,h_900" aria-pressed="false">Square crop</button>
-            <button type="button" data-img="grayscale" data-chain="e_grayscale" aria-pressed="false">Grayscale</button>
-            <button type="button" data-img="cutout" data-chain="e_background_removal" aria-pressed="false">Cut out</button>
+      <!-- On large screens this holds still while scrolling wipes through the edits -->
+      <div class="studio-track" id="studio">
+        <section class="studio">
+          <div class="studio-copy">
+            <h2>See the edit before you make it</h2>
+            <p>
+              Crop, cut out, fill, recolour, convert. Studio shows the result and the exact transformation behind
+              it, for one image or a few hundred. Originals stay put until you say otherwise.
+            </p>
+            <div class="edits" role="group" aria-label="Try an edit on the cow">
+              <button type="button" data-chain="" aria-pressed="true">Original</button>
+              <button type="button" data-chain="c_fill,g_auto,w_900,h_900" aria-pressed="false">Square crop</button>
+              <button type="button" data-chain="e_grayscale" aria-pressed="false">Grayscale</button>
+              <button type="button" data-chain="e_background_removal" aria-pressed="false">Cut out</button>
+            </div>
           </div>
-        </div>
-        <figure>
-          <div class="canvas" id="canvas"><img src="img/cow-original.webp" width="1100" height="733" loading="lazy" alt="A highland cow standing on a grassy dune" /></div>
-          <figcaption><code id="chain" aria-hidden="true">No transformation yet. Pick one.</code><span class="unseen" id="chain-spoken" aria-live="polite"></span></figcaption>
-        </figure>
+          <figure>
+            <div class="canvas" id="canvas">
+              <img src="img/cow-original.webp" width="1100" height="733" alt="A highland cow standing on a grassy dune" />
+              <img src="img/cow-square.webp" width="900" height="900" alt="" />
+              <img src="img/cow-grayscale.webp" width="1100" height="733" alt="" />
+              <img src="img/cow-cutout.webp" width="1100" height="733" alt="" />
+              <i class="scan" id="scan"></i>
+            </div>
+            <figcaption><code id="chain" aria-hidden="true">No transformation yet</code><span class="unseen" id="chain-spoken" aria-live="polite"></span></figcaption>
+          </figure>
+        </section>
+      </div>
+
+      <section class="strip" id="strip">
+        <h2>And the bits you use every day</h2>
+        <ul id="reel">
+          <li><img src="img/slides/red-boat.webp" width="360" height="360" loading="lazy" alt="" /><h3 class="pen">Press / and find it</h3><p>Search by name, then narrow by type, format or date.</p></li>
+          <li><img src="img/slides/string-lights.webp" width="360" height="360" loading="lazy" alt="" /><h3 class="pen">Drop files anywhere</h3><p>Or paste a list of links and let them upload themselves.</p></li>
+          <li><img src="img/slides/canal-houses.webp" width="360" height="360" loading="lazy" alt="" /><h3 class="pen">Folders that behave</h3><p>Fixed or dynamic, each account is handled the way it was set up.</p></li>
+          <li><img src="img/slides/skate-and-stool.webp" width="360" height="360" loading="lazy" alt="" /><h3 class="pen">Make new images</h3><p>From a prompt or your own photos, with what each model really cost.</p></li>
+          <li><img src="img/slides/turntable.webp" width="360" height="360" loading="lazy" alt="" /><h3 class="pen">Swap it, everywhere</h3><p>Replace a file and clear the CDN cache without leaving the page.</p></li>
+          <li><img src="img/slides/cactus-pot.webp" width="360" height="360" loading="lazy" alt="" /><h3 class="pen">Take the list with you</h3><p>Export what you selected as CSV, or copy every link at once.</p></li>
+          <li><img src="img/slides/night-bridge.webp" width="360" height="360" loading="lazy" alt="" /><h3 class="pen">Easy on the eyes</h3><p>Light and dark, both quieter than your photos.</p></li>
+        </ul>
       </section>
 
       <section class="credits">
@@ -163,15 +216,33 @@
       </section>
 
       <section class="agents">
-        <div>
+        <div class="agents-copy">
           <h2>Your agent can have the keys, sort of</h2>
           <p>
-            alt.cld comes with a command line tool and a skill for Claude Code, Codex and other agents. They can
-            find the right account, check its credits and run the job, without you pasting secrets into a chat.
-            Bulk edits and deletes stay a dry run until someone adds <code>--yes</code>.
+            alt.cld comes with a command line tool and a skill for Claude Code, Codex and other agents. They find
+            the right account, check its credits and do the job, without you pasting secrets into a chat.
           </p>
+          <p>Bulk edits and deletes stay a dry run until someone adds <code>--yes</code>.</p>
+          <div class="command"><code>npx skills add siedner/alt-cld</code><button type="button" class="copy"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path pathLength="1" d="m3 8.6 3.4 3.4L13 4.6" /></svg><span aria-live="polite">Copy</span></button></div>
         </div>
-        <div class="command"><code>npx skills add siedner/alt-cld</code><button type="button" class="copy"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path pathLength="1" d="m3 8.6 3.4 3.4L13 4.6" /></svg><span aria-live="polite">Copy</span></button></div>
+        <div class="terminal arrives">
+          <p class="you">Shrink the coast photos for the website. Keep the originals.</p>
+          <pre class="run">altcld bulk-transform --account staging \
+  --folder campaigns/coast --format webp \
+  --transform "c_limit,w_1600/q_auto" --suffix -web</pre>
+          <pre class="out">DRY RUN (COPY)
+Targets:   8 eligible image(s)
+
+pelican-pier    pelican-pier-web    jpg->webp
+island-village  island-village-web  jpg->webp
+sea-stacks      sea-stacks-web      jpg->webp
+and 5 more
+
+No changes made. Review the plan and
+re-run with --yes to execute.</pre>
+          <p class="agent">Eight smaller copies, originals untouched. Shall I?</p>
+          <p class="you">Go on then.</p>
+        </div>
       </section>
 
       <section class="get" id="get">

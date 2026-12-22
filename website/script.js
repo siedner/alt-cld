@@ -155,56 +155,157 @@ else {
   autoTidy = setTimeout(() => setState('tidy'), 3200);
 }
 
-// Try an edit: the new version wipes across the old one while its transformation types itself out
+// Scroll-linked pieces share one frame loop: the edits, the strip of slides, the raccoon and the pill
+const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 const canvas = document.getElementById('canvas');
+const layers = [...canvas.querySelectorAll('img')];
+const scan = document.getElementById('scan');
 const chain = document.getElementById('chain');
 const spoken = document.getElementById('chain-spoken');
 const editButtons = [...document.querySelectorAll('.edits button')];
-let editRun = 0;
+const studio = document.getElementById('studio');
+const pinned = matchMedia('(min-width: 901px) and (min-height: 680px) and (prefers-reduced-motion: no-preference)');
+const LAST = layers.length - 1;
+let editAt = 0; // 1.4 is 40% of the way from the second edit to the third
+let editShown = 0;
+let typing;
+let gliding;
 
-function typeOut(text, run) {
+function typeOut(text) {
+  clearInterval(typing);
+  spoken.textContent = text;
   if (calm) { chain.textContent = text; return; }
   let length = 0;
-  const step = () => {
-    if (run !== editRun) return;
+  typing = setInterval(() => {
     length += 1;
     chain.textContent = text.slice(0, length);
-    if (length < text.length) setTimeout(step, 550 / text.length);
-  };
-  step();
+    if (length >= text.length) clearInterval(typing);
+  }, 420 / text.length);
 }
 
-async function showEdit(button) {
-  const run = (editRun += 1);
-  for (const other of editButtons) other.setAttribute('aria-pressed', String(other === button));
-  const text = button.dataset.chain || 'No transformation yet. Pick one.';
-  spoken.textContent = text;
-  typeOut(text, run);
+// Each photo shows between its own wipe and the next one's, so see-through edits stay see-through.
+function drawEdit(at) {
+  editAt = at;
+  const wiped = (index) => (index === 0 ? 1 : clamp(at - (index - 1)));
+  layers.forEach((layer, index) => {
+    const right = (1 - wiped(index)) * 100;
+    const left = index === LAST ? 0 : wiped(index + 1) * 100;
+    layer.style.clipPath = `inset(0 ${right}% 0 ${left}%)`;
+  });
+  const part = at % 1;
+  scan.style.left = `${part * 100}%`;
+  scan.style.opacity = part > 0.001 && part < 0.999 ? '1' : '0';
 
-  const next = canvas.querySelector('img').cloneNode();
-  next.removeAttribute('loading');
-  next.src = `img/cow-${button.dataset.img}.webp`;
-  try { await next.decode(); } catch { /* shows when it arrives */ }
-  if (run !== editRun) return;
-  for (const stale of [...canvas.children].slice(0, -1)) stale.remove();
-  const current = canvas.lastElementChild;
-  canvas.append(next);
-  if (calm) { current.remove(); return; }
-
-  const timing = { duration: 700, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' };
-  const scan = document.createElement('i');
-  scan.className = 'scan';
-  canvas.before(scan);
-  scan.animate({ left: ['0%', '100%'], opacity: [1, 1, 1, 0] }, timing).finished.finally(() => scan.remove());
-  current.animate({ clipPath: ['inset(0 0 0 0%)', 'inset(0 0 0 100%)'] }, timing);
-  const wipe = next.animate({ clipPath: ['inset(0 100% 0 0)', 'inset(0 0% 0 0)'] }, timing);
-  await wipe.finished;
-  wipe.cancel();
-  current.remove();
+  const nearest = Math.round(at);
+  if (nearest === editShown) return;
+  editShown = nearest;
+  editButtons.forEach((button, index) => button.setAttribute('aria-pressed', String(index === nearest)));
+  typeOut(editButtons[nearest].dataset.chain || 'No transformation yet');
 }
 
-for (const button of editButtons) {
-  button.addEventListener('click', () => { if (button.getAttribute('aria-pressed') !== 'true') showEdit(button); });
+// Scrolling rests on each edit for a moment before wiping to the next
+const REST = 0.34;
+function editFromScroll() {
+  const box = studio.getBoundingClientRect();
+  const along = clamp((clamp(-box.top / (box.height - innerHeight)) - 0.05) / 0.88) * LAST;
+  const step = Math.floor(along);
+  const part = clamp((along - step - REST) / (1 - REST));
+  return Math.min(LAST, step + part * part * (3 - 2 * part));
+}
+
+editButtons.forEach((button, index) => {
+  button.addEventListener('click', () => {
+    if (pinned.matches) {
+      const top = studio.getBoundingClientRect().top + scrollY;
+      const along = index === LAST ? 1 : (index + REST / 2) / LAST;
+      scrollTo({ top: top + (0.05 + 0.88 * along) * (studio.offsetHeight - innerHeight) + 1, behavior: 'smooth' });
+      return;
+    }
+    cancelAnimationFrame(gliding);
+    if (calm) { drawEdit(index); return; }
+    const from = editAt;
+    const start = performance.now();
+    const glide = (now) => {
+      const t = clamp((now - start) / 700);
+      drawEdit(from + (index - from) * t * t * (3 - 2 * t));
+      if (t < 1) gliding = requestAnimationFrame(glide);
+    };
+    gliding = requestAnimationFrame(glide);
+  });
+});
+
+// Flip through the app's screens
+const screen = document.getElementById('screen');
+const caption = document.getElementById('show-caption');
+const tabs = [...document.querySelectorAll('.tabs button')];
+function showScreen(tab, focus = false) {
+  const name = tab.id.slice(4);
+  for (const other of tabs) {
+    other.setAttribute('aria-selected', String(other === tab));
+    other.tabIndex = other === tab ? 0 : -1;
+  }
+  for (const image of screen.children) image.classList.toggle('on', image.dataset.screen === name);
+  screen.setAttribute('aria-labelledby', tab.id);
+  screen.scrollLeft = 0;
+  caption.textContent = tab.dataset.caption;
+  if (focus) tab.focus();
+  tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+tabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => showScreen(tab));
+  tab.addEventListener('keydown', (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    showScreen(tabs[(index + step + tabs.length) % tabs.length], true);
+  });
+});
+
+const strip = document.getElementById('strip');
+const reel = document.getElementById('reel');
+const culprit = document.querySelector('.culprit');
+const pill = document.getElementById('pill');
+const hero = document.getElementById('top');
+const finale = document.getElementById('get');
+
+function onFrame() {
+  if (pinned.matches) {
+    drawEdit(editFromScroll());
+    const box = strip.getBoundingClientRect();
+    const through = clamp(((innerHeight - box.top) / (innerHeight + box.height) - 0.22) / 0.56);
+    reel.style.transform = `translateX(${-through * Math.max(0, reel.scrollWidth - innerWidth)}px)`;
+  } else reel.style.transform = '';
+  if (!calm) {
+    const rising = clamp((innerHeight - screen.parentElement.getBoundingClientRect().top - 120) / (innerHeight * 0.75));
+    screen.style.setProperty('--grow', rising.toFixed(3));
+    const floor = culprit.parentElement.getBoundingClientRect().bottom;
+    culprit.style.setProperty('--up', clamp((innerHeight - floor + 380) / 380).toFixed(3));
+  }
+  const away = hero.getBoundingClientRect().bottom < innerHeight * 0.35;
+  const arriving = finale.getBoundingClientRect().top < innerHeight * 0.6;
+  pill.classList.toggle('shown', away && !arriving);
+}
+
+let framed = false;
+const schedule = () => {
+  if (framed) return;
+  framed = true;
+  requestAnimationFrame(() => { framed = false; onFrame(); });
+};
+addEventListener('scroll', schedule, { passive: true });
+addEventListener('resize', schedule);
+pinned.addEventListener('change', () => { drawEdit(Math.round(editAt)); schedule(); });
+drawEdit(0);
+
+// Headlines rise into place word by word, the first time they are read
+if (!calm) {
+  for (const heading of document.querySelectorAll('h1 span, h2')) {
+    let count = 0;
+    heading.innerHTML = heading.textContent.trim().split(/\s+/).map((word) => `<span class="word"><span style="--n:${count++}">${word}</span></span>`).join(' ');
+  }
+  for (const block of document.querySelectorAll('.hero-copy, .show-head, .strip, .accounts > div, .phones-copy, .studio-copy, .credits > div, .agents-copy, .get-copy')) block.classList.add('reads', 'arrives');
+  // Hidden states only apply from here on, so nothing stays invisible if this script never runs
+  document.documentElement.classList.add('motion');
 }
 
 // Copy buttons
@@ -226,15 +327,16 @@ for (const button of document.querySelectorAll('.copy')) {
   });
 }
 
-// Three things happen once, when you reach them: clients walk in, phones fan out, the desk lights up
+// Things that happen once, when you reach them
 const arrivals = new IntersectionObserver((entries) => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
     entry.target.classList.add('arrived');
     arrivals.unobserve(entry.target);
   }
-}, { threshold: 0.35 });
+}, { threshold: 0.25 });
 for (const el of document.querySelectorAll('.arrives')) arrivals.observe(el);
+onFrame();
 
 // Poke the cow
 const desk = document.getElementById('desk');
