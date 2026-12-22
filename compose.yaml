@@ -1,0 +1,72 @@
+name: altcld
+
+x-node-environment: &node-environment
+  DATABASE_URL: postgresql://altcld:${ALTCLD_POSTGRES_PASSWORD:-altcld-local-dev}@postgres:5432/alt.cld
+  ALTCLD_ENCRYPTION_KEY: ${ALTCLD_ENCRYPTION_KEY:-}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: alt.cld
+      POSTGRES_USER: altcld
+      POSTGRES_PASSWORD: ${ALTCLD_POSTGRES_PASSWORD:-altcld-local-dev}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U altcld -d alt.cld"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - altcld_postgres_data:/var/lib/postgresql/data
+    networks:
+      - database
+
+  profiles-import:
+    profiles: ["import"]
+    build: .
+    command: node server/import-cloud-profiles.js --if-empty
+    environment:
+      <<: *node-environment
+      CLOUD_PROFILE_CSV: /bootstrap/cloud-profiles.csv
+    volumes:
+      - ${CLOUD_PROFILE_CSV_PATH:?Set CLOUD_PROFILE_CSV_PATH to import a CSV}:/bootstrap/cloud-profiles.csv:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - database
+    restart: "no"
+
+  app:
+    build: .
+    restart: unless-stopped
+    command: node server/index.js
+    environment:
+      <<: *node-environment
+      API_PORT: 4310
+      LISTEN_HOST: 0.0.0.0
+      ALTCLD_BIND_HOST: ${ALTCLD_BIND_HOST:-127.0.0.1}
+      SERVE_STATIC: "true"
+      ALTCLD_AUTH_PASSWORD: ${ALTCLD_AUTH_PASSWORD:-}
+      ALTCLD_API_TOKEN: ${ALTCLD_API_TOKEN:-}
+      ALTCLD_REQUIRE_AUTH: ${ALTCLD_REQUIRE_AUTH:-}
+      ALTCLD_TRUST_PROXY_AUTH: ${ALTCLD_TRUST_PROXY_AUTH:-}
+      ALTCLD_DISABLE_CREDENTIAL_REVEAL: ${ALTCLD_DISABLE_CREDENTIAL_REVEAL:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - ${ALTCLD_BIND_HOST:-127.0.0.1}:${ALTCLD_PORT:-4310}:4310
+    networks:
+      - app
+      - database
+    init: true
+
+volumes:
+  altcld_postgres_data:
+
+networks:
+  app:
+  database:
+    internal: true

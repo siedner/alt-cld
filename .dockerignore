@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+node_modules
+dist
+server/private
+*.log
+Dockerfile
+compose.yaml
+README.md
+docs
+website
+netlify.toml

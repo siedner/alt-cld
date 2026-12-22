@@ -1,0 +1,6 @@
+# The landing page in website/, not the app. See docs/configuration.md to run the app.
+[build]
+  base = "website"
+  publish = "."
+  # Social networks need an absolute image address; Netlify provides the site's own.
+  command = "sed -i \"s#content=\\\"/social-preview#content=\\\"$URL/social-preview#\" index.html"

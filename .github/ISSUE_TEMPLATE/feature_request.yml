@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest an improvement or new capability for alt.cld
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or workflow
+      description: What Cloudinary workflow are you trying to improve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the UI, API, or CLI/Agent Skill behavior you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or extra context
+      description: Any screenshots, Cloudinary API docs links, or constraints.

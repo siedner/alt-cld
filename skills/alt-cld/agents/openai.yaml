@@ -1,0 +1,5 @@
+interface:
+  display_name: "alt.cld"
+  short_description: "Manage Cloudinary accounts, assets, transforms, and AI image generation via alt.cld"
+  brand_color: "#0D9488"
+  default_prompt: "Use $alt-cld to inspect my alt.cld Cloudinary accounts, browse or transform assets, or fetch credentials for an end-to-end workflow."
